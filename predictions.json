@@ -1,0 +1,27 @@
+{
+  "0": {
+    "label": "Cataract",
+    "severity": "danger",
+    "message": "It appears that there may be signs of cataract affecting your eye. Please consult a doctor promptly for further assessment and early preventive measures."
+  },
+  "1": {
+    "label": "Glaucoma",
+    "severity": "danger",
+    "message": "It appears that there may be signs of Glaucoma affecting your eye. Please consult a doctor promptly for further assessment and early preventive measures."
+  },
+  "2": {
+    "label": "Normal",
+    "severity": "success",
+    "message": "Your eye looks perfectly normal and in good health condition."
+  },
+  "3": {
+    "label": "Squamous Neoplasia",
+    "severity": "danger",
+    "message": "It appears that there may be signs of squamous neoplasia affecting your eye. Please consult a doctor promptly for further assessment and early preventive measures."
+  },
+  "4": {
+    "label": "Uveitis",
+    "severity": "danger",
+    "message": "It appears that there may be signs of Uveitis affecting your eye. Please consult a doctor promptly for further assessment and early preventive measures."
+  }
+}
