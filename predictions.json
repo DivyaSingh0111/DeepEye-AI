@@ -23,5 +23,10 @@
     "label": "Uveitis",
     "severity": "danger",
     "message": "It appears that there may be signs of Uveitis affecting your eye. Please consult a doctor promptly for further assessment and early preventive measures."
+  },
+  "unknown": {
+    "label": "Other / Unrecognized Condition",
+    "severity": "warning",
+    "message": "This image does not clearly match the 4 supported conditions or a normal eye. Please consult an ophthalmologist for a full evaluation."
   }
 }

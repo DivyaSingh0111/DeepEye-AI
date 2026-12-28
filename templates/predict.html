@@ -176,17 +176,31 @@ function sendRequest(base64Data){
 				},
 				data:JSON.stringify({image:base64Data}),
 				success: function(res){
-					$(".res-part").html("");
-					$(".res-part2").html("");
-					try{
-						var imageData = res[1].image;
-						if(imageData.length > 100){
-							if(imageData.length > 10){$(".res-part2").append("<img class='resp-img' src='data:image/jpeg;base64," + imageData + "' alt='' />");}
-						}
-					}catch(e){}
-					$(".res-part").html("<pre>" + JSON.stringify(res[0].image, undefined, 2) + "</pre>");
-					$("#loading").hide();
-				}
+                                    $(".res-part").html("");
+                                    $(".res-part2").html("");
+                                    var data = typeof res === "string" ? JSON.parse(res) : res;
+                                    if(!data || data.detected === false){
+                                        var msg = (data && (data.error || data.message)) || "Eye not detected or unexpected response.";
+                                        $(".res-part").html("<div style=\x27background:#fff3cd;color:#664d03;border:1px solid #ffecb5;padding:8px 10px;border-radius:4px;\x27>" + msg + "</div>");
+                                        $("#loading").hide();
+                                        return;
+                                    }
+                                    var banner = "";
+                                    if(data.is_fallback){
+                                        banner += "<div style=\x27background:#fff3cd;color:#664d03;border:1px solid #ffecb5;padding:6px 10px;border-radius:4px;margin-bottom:8px;font-size:13px;\x27><strong>Dummy model active:</strong> untrained fallback weights (placeholder score only).</div>";
+                                    }
+                                    if(data.ood_fallback){
+                                        banner += "<div style=\x27background:#e7f1ff;color:#084298;border:1px solid #b6d4fe;padding:6px 10px;border-radius:4px;margin-bottom:8px;font-size:13px;\x27><strong>Out-of-scope / low confidence:</strong> routed to fallback category.</div>";
+                                    }
+                                    var pct = (Number(data.confidence || 0) * 100).toFixed(2);
+                                    var palette = data.severity === "success"
+                                        ? "background:#d1e7dd;color:#0f5132;border:1px solid #badbcc;"
+                                        : (data.severity === "warning"
+                                            ? "background:#fff3cd;color:#664d03;border:1px solid #ffecb5;"
+                                            : "background:#f8d7da;color:#842029;border:1px solid #f5c2c7;");
+                                    $(".res-part").html(banner + "<div style=\x27" + palette + "padding:10px;border-radius:4px;\x27><strong>" + data.label + "</strong> (" + pct + "%)<p style=\x27margin:6px 0 0;\x27>" + data.message + "</p></div>");
+                                    $("#loading").hide();
+                            } function(xhr){ var msg = "Request failed (" + xhr.status + ")."; try{ var err = JSON.parse(xhr.responseText); msg = err.error || err.message || msg; }catch(e){} $(".res-part").html("<div class=alert alert-danger>" + msg + "</div>"); $("#loading").hide(); }
 			});
 		}
 	}

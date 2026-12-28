@@ -38,6 +38,9 @@ def _is_rate_limited(client_ip: str) -> bool:
 with (BASE_DIR / "predictions.json").open(encoding="utf-8") as f:
     PREDICTIONS = json.load(f)
 
+MIN_CONFIDENCE = float(os.getenv("DEEPEYE_MIN_CONFIDENCE", "0.60"))
+MIN_MARGIN = float(os.getenv("DEEPEYE_MIN_MARGIN", "0.15"))
+
 EYE_CASCADE = cv2.CascadeClassifier(
     cv2.data.haarcascades + "haarcascade_eye.xml"
 )
@@ -116,21 +119,44 @@ def predict():
 
     ex, ey, ew, eh = eyes[0]
     crop = img[ey:ey + eh, ex:ex + ew]
-    class_idx, confidence = PREDICTOR.classify(crop)
+    probs = PREDICTOR.predict_proba(crop)
+    order = np.argsort(probs)[::-1]
+    top1_idx = int(order[0])
+    top2_idx = int(order[1]) if len(order) > 1 else top1_idx
+    top1_prob = float(probs[top1_idx])
+    margin = float(top1_prob - probs[top2_idx])
 
-    info = PREDICTIONS.get(str(class_idx), {
-        "label": "Unknown",
+    is_fallback = bool(getattr(PREDICTOR, "is_fallback", False))
+    is_ood = (top1_prob < MIN_CONFIDENCE) or (margin < MIN_MARGIN)
+    class_key = "unknown" if is_ood else str(top1_idx)
+
+    fallback_info = {
+        "label": "Other / Unrecognized Condition",
         "severity": "warning",
-        "message": "Unable to classify this image. Please consult a qualified eye specialist."
-    })
+        "message": "This image does not clearly match the 4 supported conditions or a normal eye. Please consult an ophthalmologist for a full evaluation.",
+    }
+    info = PREDICTIONS.get(class_key, PREDICTIONS.get("unknown", fallback_info))
+
+    top_k = [
+        {
+            "class_id": str(int(i)),
+            "label": PREDICTIONS.get(str(int(i)), {}).get("label", f"Class {int(i)}"),
+            "probability": round(float(probs[int(i)]), 4),
+        }
+        for i in order[:3]
+    ]
 
     return jsonify({
         "detected": True,
-        "class_id": str(class_idx),
-        "confidence": round(confidence, 4),
+        "ood_fallback": is_ood,
+        "class_id": class_key,
+        "confidence": round(top1_prob, 4),
+        "margin": round(margin, 4),
         "label": info["label"],
         "severity": info["severity"],
         "message": info["message"],
+        "is_fallback": is_fallback,
+        "top_k": top_k,
     })
 
 
