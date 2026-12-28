@@ -4,3 +4,8 @@ __pycache__/
 .venv/
 Model/*.h5
 .env
+
+# Local training artifacts & datasets
+Model/*.h5
+Model/*_savedmodel/
+data/
