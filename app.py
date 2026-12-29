@@ -44,6 +44,11 @@ MIN_MARGIN = float(os.getenv("DEEPEYE_MIN_MARGIN", "0.15"))
 EYE_CASCADE = cv2.CascadeClassifier(
     cv2.data.haarcascades + "haarcascade_eye.xml"
 )
+
+ALLOW_CROPPED_FALLBACK = os.getenv("DEEPEYE_ALLOW_CROPPED_FALLBACK", "0").strip().lower() in {
+    "1", "true", "yes", "on"
+}
+ACTIVE_NUM_CLASSES = int(os.getenv("DEEPEYE_NUM_CLASSES", "3"))
 PREDICTOR = Prediction()
 
 
@@ -111,15 +116,22 @@ def predict():
 
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     eyes = EYE_CASCADE.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5)
-    if len(eyes) == 0:
+    used_crop_fallback = False
+    if len(eyes) > 0:
+        ex, ey, ew, eh = eyes[0]
+        crop = img[ey:ey + eh, ex:ex + ew]
+    elif ALLOW_CROPPED_FALLBACK:
+        crop = img
+        used_crop_fallback = True
+    else:
         return jsonify({
             "detected": False,
             "message": "Eye is not recognized properly, retake and upload again!"
         })
 
-    ex, ey, ew, eh = eyes[0]
-    crop = img[ey:ey + eh, ex:ex + ew]
-    probs = PREDICTOR.predict_proba(crop)
+    probs = np.asarray(PREDICTOR.predict_proba(crop), dtype=float).ravel()
+    num_valid = min(len(probs), ACTIVE_NUM_CLASSES)
+    probs = probs[:num_valid]
     order = np.argsort(probs)[::-1]
     top1_idx = int(order[0])
     top2_idx = int(order[1]) if len(order) > 1 else top1_idx
@@ -133,7 +145,7 @@ def predict():
     fallback_info = {
         "label": "Other / Unrecognized Condition",
         "severity": "warning",
-        "message": "This image does not clearly match the 4 supported conditions or a normal eye. Please consult an ophthalmologist for a full evaluation.",
+        "message": f"This image does not clearly match the {num_valid} active classes. Please consult an ophthalmologist for a full evaluation.",
     }
     info = PREDICTIONS.get(class_key, PREDICTIONS.get("unknown", fallback_info))
 

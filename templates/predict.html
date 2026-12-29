@@ -199,8 +199,31 @@ function sendRequest(base64Data){
                                             ? "background:#fff3cd;color:#664d03;border:1px solid #ffecb5;"
                                             : "background:#f8d7da;color:#842029;border:1px solid #f5c2c7;");
                                     $(".res-part").html(banner + "<div style=\x27" + palette + "padding:10px;border-radius:4px;\x27><strong>" + data.label + "</strong> (" + pct + "%)<p style=\x27margin:6px 0 0;\x27>" + data.message + "</p></div>");
+                                    var marginPct = (Number(data.margin || 0) * 100).toFixed(2);
+                                    var topKHtml = "";
+                                    if (Array.isArray(data.top_k) && data.top_k.length) {
+                                        topKHtml = "<ul style='margin:8px 0 0;padding-left:18px;font-size:13px;'>" +
+                                            data.top_k.map(function(item){
+                                                return "<li>" + item.label + " (ID " + item.class_id + "): " + (Number(item.probability || 0) * 100).toFixed(2) + "%</li>";
+                                            }).join("") +
+                                            "</ul>";
+                                    }
+                                    $(".res-part").html(
+                                        banner +
+                                        "<div style='" + palette + "padding:10px;border-radius:4px;'>" +
+                                        "<strong>" + data.label + "</strong> (" + pct + "%, margin " + marginPct + "%)" +
+                                        "<p style='margin:6px 0 0;'>" + data.message + "</p>" +
+                                        topKHtml +
+                                        "</div>"
+                                    );
                                     $("#loading").hide();
-                            } function(xhr){ var msg = "Request failed (" + xhr.status + ")."; try{ var err = JSON.parse(xhr.responseText); msg = err.error || err.message || msg; }catch(e){} $(".res-part").html("<div class=alert alert-danger>" + msg + "</div>"); $("#loading").hide(); }
+                            },
+                            error: function(xhr){
+                                var msg = "Request failed (" + xhr.status + ").";
+                                try{ var err = JSON.parse(xhr.responseText); msg = err.error || err.message || msg; }catch(e){}
+                                $(".res-part").html("<div class='alert alert-danger'>" + msg + "</div>");
+                                $("#loading").hide();
+                            }
 			});
 		}
 	}
